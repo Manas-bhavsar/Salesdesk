@@ -63,6 +63,7 @@ export function SaleForm({
   const items = useItemsStore(state => state.items)
   const currency = useStoreConfig(state => state.config.currency)
   const lastItemSelectRef = useRef<HTMLSelectElement>(null)
+  const lastExpenseLabelRef = useRef<HTMLInputElement>(null)
 
   const initialLineDrafts = useMemo<LineItemDraft[]>(() => {
     if (!sale) return [createEmptyLineItemDraft()]
@@ -131,6 +132,15 @@ export function SaleForm({
       }
     }
   }, [lineItemDrafts.length, initialLineDrafts.length])
+
+  // Focus the new expense label input when a row is added
+  const prevExpenseCountRef = useRef(expenseDrafts.length)
+  useEffect(() => {
+    if (expenseDrafts.length > prevExpenseCountRef.current) {
+      lastExpenseLabelRef.current?.focus()
+    }
+    prevExpenseCountRef.current = expenseDrafts.length
+  }, [expenseDrafts.length])
 
   const computedLineItems = lineItemDrafts.map((draft) => {
     const item = items.find(entry => entry.id === draft.itemId)
@@ -315,7 +325,7 @@ export function SaleForm({
                           onChange={(e) => updateLineDraft(draft.id, { itemId: e.target.value, variantId: "" })}
                         >
                           <option value="" disabled>Select item...</option>
-                          {items.map(item => (
+                          {[...items].sort((a, b) => a.name.localeCompare(b.name)).map(item => (
                             <option key={item.id} value={item.id}>
                               {item.name}
                             </option>
@@ -491,12 +501,23 @@ export function SaleForm({
               </div>
 
               <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar pr-1">
-                {expenseDrafts.map((expense) => (
+                {expenseDrafts.map((expense, index) => {
+                  const isLast = index === expenseDrafts.length - 1
+                  const addNewExpense = () => setExpenseDrafts(prev => [...prev, createEmptyExpenseDraft()])
+                  const handleExpenseKeyDown = (e: React.KeyboardEvent) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      if (isLast) addNewExpense()
+                    }
+                  }
+                  return (
                   <div key={expense.id} className="flex items-center gap-2 p-3 rounded-xl border border-border/40 bg-surface/20">
                     <Input
+                      ref={isLast ? lastExpenseLabelRef : null}
                       placeholder="Label"
                       value={expense.label}
                       onChange={e => updateExpenseDraft(expense.id, { label: e.target.value })}
+                      onKeyDown={handleExpenseKeyDown}
                       className="h-8 text-xs flex-1"
                     />
                     <Input
@@ -506,13 +527,15 @@ export function SaleForm({
                       placeholder="0.00"
                       value={expense.amount}
                       onChange={e => updateExpenseDraft(expense.id, { amount: e.target.value })}
+                      onKeyDown={handleExpenseKeyDown}
                       className="h-8 text-xs w-24"
                     />
                     <Button type="button" variant="ghost" size="icon" onClick={() => setExpenseDrafts(prev => prev.filter(entry => entry.id !== expense.id))} className="h-8 w-8 text-muted-foreground/30 hover:text-destructive">
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
-                ))}
+                  )
+                })}
                 {expenseDrafts.length === 0 && (
                   <div className="text-center py-6 border border-dashed border-border/40 rounded-xl bg-surface/10">
                     <p className="text-[11px] text-muted-foreground">No extra expenses added.</p>

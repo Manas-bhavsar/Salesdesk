@@ -73,6 +73,12 @@ export function Dashboard({ onOpenSales }: { onOpenSales: () => void }) {
   const currency = useStoreConfig(state => state.config.currency)
   const { toast } = useToast()
 
+  // Current month sales for stat cards
+  const currentMonthSales = useMemo(() => {
+    const prefix = format(new Date(), "yyyy-MM")
+    return sales.filter((sale) => sale.date.startsWith(prefix))
+  }, [sales])
+
   // Quick summary stats
   const recentSalesCount = useMemo(() => {
     const today = new Date()
@@ -176,11 +182,11 @@ export function Dashboard({ onOpenSales }: { onOpenSales: () => void }) {
           </div>
           <div>
             <h2 className="text-lg font-heading font-semibold">Money</h2>
-            <p className="text-sm text-muted-foreground">Check totals and sales movement in one place.</p>
+            <p className="text-sm text-muted-foreground">This month's totals and sales movement.</p>
           </div>
         </div>
 
-        <StatCards sales={sales} />
+        <StatCards sales={currentMonthSales} />
       </section>
 
       {/* Last 5 Sales */}

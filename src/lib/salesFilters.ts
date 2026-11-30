@@ -48,7 +48,11 @@ export function filterSales(sales: Sale[], filters: SalesFilters) {
   const customerQuery = filters.customerQuery.trim().toLowerCase()
 
   return sales.filter((sale) => {
-    if (filters.itemIds.length > 0 && !filters.itemIds.includes(sale.itemId)) return false
+    if (filters.itemIds.length > 0) {
+      const lineItemIds = sale.lineItems?.map((l) => l.itemId) ?? [sale.itemId]
+      const matches = filters.itemIds.some((id) => lineItemIds.includes(id))
+      if (!matches) return false
+    }
     if (filters.dateFrom && sale.date < filters.dateFrom) return false
     if (filters.dateTo && sale.date > filters.dateTo) return false
     if (customerQuery && !sale.customerName?.toLowerCase().includes(customerQuery)) return false
@@ -82,7 +86,9 @@ export function sortSales(sales: Sale[], sortBy: SalesSortOption) {
 }
 
 export function getItemsWithSales(items: Item[], sales: Sale[]) {
-  const itemIds = new Set(sales.map((sale) => sale.itemId))
+  const itemIds = new Set(
+    sales.flatMap((sale) => sale.lineItems?.map((l) => l.itemId) ?? [sale.itemId])
+  )
   return items.filter((item) => itemIds.has(item.id))
 }
 
